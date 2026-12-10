@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Φι Πι · Connexion</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style>
+  :root {
+    --desk: #0c1a15; --panel: #11221b; --card: #15281f; --ink: #e8f5ee; --ink-2: #b8d4c5; --muted: #85a796;
+    --rule: #213c30; --rule-2: #2f5343; --accent: #7fd6a8; --accent-soft: #1d3a2d; --on-accent: #0c1a15; --err: #f09a8a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(1200px 600px at 50% -10%, #173327 0%, var(--desk) 60%) fixed, var(--desk);
+    color: var(--ink); font: 16px/1.5 "Familjen Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main {
+    width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 18px; padding: 36px 32px 28px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  }
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 26px; text-align: center; }
+  .brand img { width: 64px; height: 64px; border-radius: 50%; }
+  .brand h1 { margin: 0; font: 400 34px/1.1 "Newsreader", Georgia, serif; letter-spacing: .02em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 15px; }
+  button, input { font: inherit; }
+  .btn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 10px 16px; border-radius: 12px; cursor: pointer; font-weight: 600;
+    border: 1px solid var(--rule-2); background: var(--card); color: var(--ink); transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--muted); font-size: 13px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  label { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 6px; }
+  input[type=email] {
+    width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px;
+    border: 1px solid var(--rule-2); background: var(--desk); color: var(--ink);
+  }
+  input::placeholder { color: #5f7f70; }
+  #msg { min-height: 22px; margin: 18px 0 0; font-size: 14px; color: var(--ink-2); text-align: center; }
+  #msg.err { color: var(--err); }
+  .busy { display: none; text-align: center; color: var(--ink-2); }
+  .busy .dot { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--accent); animation: b 1s infinite ease-in-out; }
+  .busy .dot:nth-child(2) { animation-delay: .15s; } .busy .dot:nth-child(3) { animation-delay: .3s; }
+  @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+  body.wait .login { display: none; } body.wait .busy { display: block; }
+  footer { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .busy .dot { animation: none; opacity: .8; } }
+</style>
+</head>
+<body class="wait">
+<main>
+  <div class="brand">
+    <img src="icon.png" alt="">
+    <h1>Φι Πι</h1>
+    <p>Tes fiches de révision, partout.</p>
+  </div>
+  <div class="busy" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span><p id="busyTxt">Ouverture de phipi…</p></div>
+  <div class="login">
+    <button class="btn" id="google" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Continuer avec Google
+    </button>
+    <div class="or">ou</div>
+    <form id="mailForm" novalidate>
+      <label for="mail">Recevoir un lien de connexion par e-mail</label>
+      <input type="email" id="mail" autocomplete="email" placeholder="ton.adresse@exemple.fr" required>
+      <button class="btn primary" id="send" type="submit">Envoyer le lien</button>
+    </form>
+  </div>
+  <p id="msg" role="alert"></p>
+  <footer>Accès réservé aux membres de phipi.</footer>
+</main>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = self.PHIPI;
+  var $ = function (s) { return document.querySelector(s); };
+  var here = location.origin + location.pathname.replace(/[^/]*$/, '');   // dossier du site, ex. https://x.github.io/phipi/
+  function say(t, bad) { var m = $('#msg'); m.textContent = t || ''; m.className = bad ? 'err' : ''; }
+  function wait(on, t) { document.body.classList.toggle('wait', !!on); if (t) $('#busyTxt').textContent = t; }
+
+  var urlErr = (function () {   // erreur renvoyée par Google ou par le lien e-mail
+    var p = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+    return p.get('error_description') || p.get('error') || '';
+  })();
+
+  if (!('serviceWorker' in navigator) || !window.supabase || !C || /REMPLACER/.test(C.url)) {
+    wait(false); say(!C || /REMPLACER/.test(C.url) ? 'Le site n’est pas encore relié à sa base de données.' : 'Ce navigateur est trop ancien pour phipi. Essaie Chrome, Safari ou Firefox à jour.', true);
+    return;
+  }
+  var sb = supabase.createClient(C.url, C.key, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'phipi-auth', flowType: 'implicit' },
+  });
+  var swP = navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; });
+
+  function giveToken(s) {
+    return swP.then(function (reg) {
+      return new Promise(function (res) {
+        var ch = new MessageChannel();
+        ch.port1.onmessage = function () { res(); };
+        reg.active.postMessage({ type: 'token', token: s.access_token, exp: s.expires_at || 0 }, [ch.port2]);
+        setTimeout(res, 4000);
+      });
+    });
+  }
+  var entering = false;
+  function enter(s) {
+    if (entering) return; entering = true;
+    wait(true, 'Ouverture de phipi…'); say('');
+    sb.rpc('is_member').then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data) {
+        var who = (s.user && s.user.email) || 'ce compte';
+        return sb.auth.signOut().then(function () {
+          entering = false; wait(false);
+          say('L’adresse ' + who + ' n’a pas accès à phipi. Connecte-toi avec un compte membre.', true);
+        });
+      }
+      return giveToken(s).then(function () { location.replace(here + 'app.html'); });
+    }).catch(function (e) {
+      entering = false; wait(false);
+      say('Connexion impossible : ' + ((e && e.message) || 'erreur inconnue') + '. Réessaie dans un instant.', true);
+    });
+  }
+
+  sb.auth.onAuthStateChange(function (ev, s) { if (s && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(function () { enter(s); }, 0); });
+  sb.auth.getSession().then(function (r) {
+    var s = r.data && r.data.session;
+    if (s) return enter(s);
+    wait(false);
+    if (urlErr) say(/expired|invalid/i.test(urlErr) ? 'Ce lien a expiré ou a déjà servi. Demande-en un nouveau.' : 'Connexion refusée : ' + urlErr, true);
+  });
+
+  $('#google').onclick = function () {
+    say(''); this.disabled = true;
+    sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here, queryParams: { prompt: 'select_account' } } })
+      .then(function (r) { if (r.error) { $('#google').disabled = false; say('Google : ' + r.error.message, true); } });
+  };
+  $('#mailForm').onsubmit = function (e) {
+    e.preventDefault();
+    var mail = $('#mail').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return say('Entre une adresse e-mail valide.', true);
+    var b = $('#send'); b.disabled = true; say('Envoi…');
+    sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: here } }).then(function (r) {
+      b.disabled = false;
+      if (r.error) return say(/rate|limit|seconds/i.test(r.error.message) ? 'Trop de demandes : attends une minute avant de redemander un lien.' : 'Envoi impossible : ' + r.error.message, true);
+      say('C’est envoyé ! Ouvre le lien reçu à ' + mail + ' sur cet appareil.');
+    });
+  };
+})();
+</script>
+</body>
+</html>

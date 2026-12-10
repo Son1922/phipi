@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Φι Πι</title>
 <script>
-  /* Page demandée avant que le site ait fini de s'installer dans ce navigateur : on repasse par la connexion. */
-  var seg = location.pathname.split('/')[1] || '';
-  location.replace(location.origin + (seg ? '/' + seg : '') + '/index.html');
+  /* Page demandée avant que le site ait fini de s'installer dans ce navigateur : on repasse par la connexion,
+     dans le même dossier (marche à la racine d'un domaine comme dans un sous-dossier). */
+  location.replace(location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'index.html');
 </script>
 </head><body></body></html>

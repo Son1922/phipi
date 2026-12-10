@@ -60,6 +60,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname)) return;
   let rel;
   try { rel = decodeURIComponent(u.pathname.slice(scope.pathname.length)); } catch (_) { return; }
+  if (rel === 'app') rel = 'app.html';   // adresse « jolie » sans .html (certains hébergeurs la produisent)
   if (PUBLIC.has(rel) || rel.startsWith('.')) return;
   e.respondWith(serve(req, rel));
 });

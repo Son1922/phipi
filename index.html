@@ -41,6 +41,7 @@
   .btn.primary:hover { filter: brightness(1.06); }
   .btn[disabled] { opacity: .6; cursor: default; }
   .btn svg { width: 20px; height: 20px; flex: none; }
+  .or[hidden], .btn[hidden] { display: none; }
   .or { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--muted); font-size: 13px; }
   .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
   label { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 6px; }
@@ -137,6 +138,13 @@
       say('Connexion impossible : ' + ((e && e.message) || 'erreur inconnue') + '. Réessaie dans un instant.', true);
     });
   }
+
+  // Google n'apparaît que lorsqu'il est réellement activé dans Supabase (sinon le bouton mènerait à une erreur)
+  $('#google').hidden = true; document.querySelector('.or').hidden = true;
+  fetch(C.url + '/auth/v1/settings', { headers: { apikey: C.key } }).then(function (r) { return r.json(); }).then(function (st) {
+    var on = !!(st && st.external && st.external.google);
+    $('#google').hidden = !on; document.querySelector('.or').hidden = !on;
+  }).catch(function () {});
 
   sb.auth.onAuthStateChange(function (ev, s) { if (s && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(function () { enter(s); }, 0); });
   sb.auth.getSession().then(function (r) {

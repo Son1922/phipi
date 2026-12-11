@@ -144,6 +144,39 @@
     },
   };
 
+  /* ---------- nouvelle version de phipi publiée : bandeau « Recharger » ---------- */
+  var loadedAt = Date.parse(document.lastModified) || 0, updShown = false;
+  function showUpdate() {
+    if (updShown) return; updShown = true;
+    var d = document.createElement('div');
+    d.id = 'phipiUpdate'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;z-index:70;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);display:flex;gap:12px;align-items:center;'
+      + 'background:var(--card,#15281f);color:var(--ink,#e8f5ee);border:1px solid var(--rule-2,#2f5343);border-left:5px solid var(--accent,#7fd6a8);border-radius:10px;'
+      + 'box-shadow:0 18px 40px -18px rgba(0,0,0,.8);padding:10px 12px 10px 16px;font:500 14px/1.35 var(--f-ui,system-ui,sans-serif);max-width:calc(100vw - 24px);';
+    var t = document.createElement('span'); t.textContent = 'Une nouvelle version de phipi est en ligne.';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Recharger';
+    b.style.cssText = 'border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-weight:600;background:var(--accent,#7fd6a8);color:var(--on-accent,#0c1a15);white-space:nowrap;';
+    b.onclick = function () { location.reload(); };
+    d.appendChild(t); d.appendChild(b); document.body.appendChild(d);
+  }
+  function checkUpdate() {
+    if (updShown || !loadedAt || document.visibilityState === 'hidden') return;
+    sb.auth.getSession().then(function (r) {
+      var s = r && r.data && r.data.session; if (!s) return;
+      var url = C.url + '/storage/v1/object/authenticated/' + C.bucket + '/app.html';
+      var h = { apikey: C.key, Authorization: 'Bearer ' + s.access_token };
+      return fetch(url, { method: 'HEAD', cache: 'no-store', headers: h })
+        .then(function (res) { return res.ok ? res : fetch(url, { cache: 'no-store', headers: Object.assign({ Range: 'bytes=0-0' }, h) }); })
+        .then(function (res) {
+          var lm = Date.parse(res.headers.get('last-modified') || '');
+          if (res.ok && lm && lm > loadedAt + 2000) showUpdate();
+        });
+    }).catch(function () {});
+  }
+  setTimeout(checkUpdate, 20000);
+  setInterval(checkUpdate, 5 * 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkUpdate(); });
+
   /* ---------- compte (réglages de l'appli) ---------- */
   window.phipiSite = {
     email: function () { return sessP.then(function (s) { return (s.user && s.user.email) || ''; }); },

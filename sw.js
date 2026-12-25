@@ -45,7 +45,18 @@ async function askToken() {   // demande aux pages ouvertes un jeton à jour (el
 }
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.clients.claim();
+  // nouvelle version du site : les pages de l'appli restées ouvertes (même une ancienne version de phipi) se rechargent,
+  // pour qu'aucun appareil ne garde une vieille version qui renverrait d'anciennes données (photo de profil…)
+  const scope = new URL(self.registration.scope).pathname;
+  for (const c of await self.clients.matchAll({ type: 'window' })) {
+    try {
+      const rel = new URL(c.url).pathname.slice(scope.length);
+      if (rel === 'app.html' || rel === 'app') await c.navigate(c.url);
+    } catch (_) { /* rien */ }
+  }
+})()));
 self.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'token') e.waitUntil(setTok(d.token, d.exp).then(() => { if (e.ports && e.ports[0]) e.ports[0].postMessage('ok'); }));

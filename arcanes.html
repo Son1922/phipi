@@ -33,6 +33,7 @@
   header h1 { font: 600 24px/1.1 var(--serif); margin: 0; letter-spacing: .2px; }
   header h1 i { color: var(--gold2); font-style: italic; font-weight: 500; }
   header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  header .back { margin-left: auto; align-self: flex-start; padding: 7px 11px; font-size: 13.5px; }
   .search { position: relative; margin-bottom: 14px; }
   .search input {
     width: 100%; padding: 11px 14px 11px 38px; border-radius: 12px; border: 1px solid var(--line);
@@ -96,6 +97,7 @@
       <h1>Phipi Prépa <i>Arcanes</i></h1>
       <p>Tes PDF, rangés par dossier.</p>
     </div>
+    <button class="btn ghost back" id="toApp" type="button" hidden>‹ Phipi Prépa</button>
   </header>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -134,6 +136,8 @@
     if (retry) $('#retry').onclick = function () { location.reload(); };
   }
   function toLogin() { location.replace('index.html?next=arcanes.html'); }
+  // ouvert depuis Phipi Prépa (la tuile de l'accueil) : bouton pour y revenir
+  if (/\/app(\.html)?([?#]|$)/.test(document.referrer || '')) { $('#toApp').hidden = false; $('#toApp').onclick = function () { history.length > 1 ? history.back() : location.replace('app.html'); }; }
 
   if (!('serviceWorker' in navigator) || !window.supabase || !C.url) { msg('Ce navigateur est trop ancien pour les Arcanes. Essaie Safari ou Chrome à jour.', true); return; }
 

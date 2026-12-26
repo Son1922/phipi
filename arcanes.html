@@ -308,7 +308,17 @@
   /* ---------- démarrage ---------- */
   sb.auth.getSession().then(function (r) {
     var s = r && r.data && r.data.session;
-    if (!s) return toLogin();
+    if (!s) {
+      // pas connecté : dans l'appli installée, on va droit à la connexion ; dans le navigateur, on reste sur cette page
+      // (violette) pour pouvoir l'ajouter à l'écran d'accueil avant de se connecter
+      var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      if (standalone) return toLogin();
+      $('#crumbs').innerHTML = '';
+      main.innerHTML = '<div class="msg">Connecte-toi pour ouvrir tes PDF.<br><button class="btn" id="login" type="button">Se connecter</button>' +
+        '<p style="margin-top:18px;font-size:13px">Sur iPhone : Safari → ••• → Partager → « Sur l’écran d’accueil » pour installer l’appli violette.</p></div>';
+      $('#login').onclick = toLogin;
+      return;
+    }
     return controlled().then(function () { return giveTok(s); }).then(function () {
       return fetch('arcanes/index.json', { cache: 'no-cache' });
     }).then(function (res) {

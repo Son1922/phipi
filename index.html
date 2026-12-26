@@ -45,7 +45,7 @@
   .or { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--muted); font-size: 13px; }
   .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
   label { display: block; font-size: 14px; color: var(--ink-2); margin-bottom: 6px; }
-  input[type=email] {
+  input[type=email], input[type=password] {
     width: 100%; min-height: 48px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px;
     border: 1px solid var(--rule-2); background: var(--desk); color: var(--ink);
   }
@@ -57,6 +57,10 @@
   .busy .dot:nth-child(2) { animation-delay: .15s; } .busy .dot:nth-child(3) { animation-delay: .3s; }
   @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
   body.wait .login { display: none; } body.wait .busy { display: block; }
+  .link { display: block; width: 100%; margin: 14px 0 0; padding: 6px; background: none; border: 0; color: var(--accent); font-size: 14px; cursor: pointer; text-align: center; }
+  .link:hover { text-decoration: underline; }
+  .small { margin: 8px 0 0; text-align: center; font-size: 13px; }
+  .small a { color: var(--ink-2); }
   #pasteForm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
   #pasteForm p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
   footer { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--muted); }
@@ -77,11 +81,15 @@
       Continuer avec Google
     </button>
     <div class="or">ou</div>
-    <form id="mailForm" novalidate>
-      <label for="mail">Recevoir un lien de connexion par e-mail</label>
-      <input type="email" id="mail" autocomplete="email" placeholder="ton.adresse@exemple.fr" required>
-      <button class="btn primary" id="send" type="submit">Envoyer le lien</button>
+    <form id="pwForm" novalidate>
+      <label for="mail">Adresse e-mail</label>
+      <input type="email" id="mail" name="email" autocomplete="username" inputmode="email" autocapitalize="off" placeholder="ton.adresse@exemple.fr" required>
+      <label for="pw">Mot de passe</label>
+      <input type="password" id="pw" name="password" autocomplete="current-password" placeholder="Ton mot de passe">
+      <button class="btn primary" id="pwGo" type="submit">Se connecter</button>
     </form>
+    <button class="link" id="send" type="button">Pas encore de mot de passe ? Recevoir un lien par e-mail</button>
+    <p class="small"><a href="compte.html">Créer ou changer mon mot de passe</a></p>
     <form id="pasteForm" novalidate hidden>
       <label for="paste">Coller le lien reçu par e-mail</label>
       <p id="pasteHelp">Dans le mail, appuie longuement sur le lien, choisis « Copier le lien », puis colle-le ici.</p>
@@ -128,14 +136,14 @@
     });
   }
   // page à ouvrir après la connexion : l'appli (par défaut) ou les Arcanes (les PDF), gardée aussi pour le retour du lien e-mail
-  var NEXT_OK = { 'app.html': 1, 'arcanes.html': 1 };
+  var NEXT_OK = { 'app.html': 1, 'arcanes.html': 1, 'compte.html': 1 };
   (function () { var n = new URLSearchParams(location.search).get('next'); if (n && NEXT_OK[n]) try { localStorage.setItem('phipi-next', n); } catch (_) {} })();
   function nextPage() {
     var n = new URLSearchParams(location.search).get('next');
     if (!n || !NEXT_OK[n]) try { n = localStorage.getItem('phipi-next'); } catch (_) { n = null; }
     return n && NEXT_OK[n] ? n : 'app.html';
   }
-  var entering = false;
+  var entering = false, viaPw = false;
   function enter(s) {
     if (entering) return; entering = true;
     wait(true, 'Ouverture de phipi…'); say('');
@@ -148,7 +156,12 @@
           say('L’adresse ' + who + ' n’a pas accès à phipi. Connecte-toi avec un compte membre.', true);
         });
       }
-      return giveToken(s).then(function () { var n = nextPage(); try { localStorage.removeItem('phipi-next'); } catch (_) {} location.replace(here + n); });
+      return giveToken(s).then(function () {
+        var n = nextPage(), hasPw = false;
+        try { localStorage.removeItem('phipi-next'); hasPw = viaPw || localStorage.getItem('phipi-haspw') === '1' || Date.now() - (+localStorage.getItem('phipi-pw-later') || 0) < 30 * 864e5; if (viaPw) localStorage.setItem('phipi-haspw', '1'); } catch (_) {}
+        // connecté par lien : on propose une fois de créer un mot de passe (la prochaine fois : e-mail + mot de passe, Face ID sur iPhone)
+        location.replace(here + (hasPw || n === 'compte.html' ? n : 'compte.html?next=' + n));
+      });
     }).catch(function (e) {
       entering = false; wait(false);
       say('Connexion impossible : ' + ((e && e.message) || 'erreur inconnue') + '. Réessaie dans un instant.', true);
@@ -199,14 +212,27 @@
       return r;
     }).then(done);
   };
-  $('#mailForm').onsubmit = function (e) {
+  $('#pwForm').onsubmit = function (e) {
+    e.preventDefault();
+    var mail = $('#mail').value.trim(), pw = $('#pw').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return say('Entre ton adresse e-mail.', true);
+    if (!pw) return say('Entre ton mot de passe, ou reçois un lien par e-mail.', true);
+    var b = $('#pwGo'); b.disabled = true; say('Connexion…'); viaPw = true;
+    sb.auth.signInWithPassword({ email: mail, password: pw }).then(function (r) {
+      b.disabled = false;
+      if (!r.error) return;
+      viaPw = false;
+      say(/invalid login|credentials/i.test(r.error.message) ? 'E-mail ou mot de passe incorrect. Pas encore de mot de passe ? Reçois un lien par e-mail, puis crée-le.' : /rate|limit/i.test(r.error.message) ? 'Trop d’essais : attends une minute.' : 'Connexion impossible : ' + r.error.message, true);
+    });
+  };
+  $('#send').onclick = function (e) {
     e.preventDefault();
     var mail = $('#mail').value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return say('Entre une adresse e-mail valide.', true);
     var b = $('#send'); b.disabled = true; say('Envoi…');
     sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: here } }).then(function (r) {
       b.disabled = false;
-      if (r.error) return say(/rate|limit|seconds/i.test(r.error.message) ? 'Trop de demandes : attends une minute avant de redemander un lien.' : 'Envoi impossible : ' + r.error.message, true);
+      if (r.error) return say(/rate|limit|seconds/i.test(r.error.message) ? 'Trop de demandes : l’envoi de liens est limité, réessaie dans quelques minutes (ou connecte-toi avec ton mot de passe).' : 'Envoi impossible : ' + r.error.message, true);
       if (standalone) { $('#pasteForm').hidden = false; say('C’est envoyé à ' + mail + ' ! N’ouvre pas le lien : copie-le et colle-le ci-dessous.'); $('#paste').focus(); }
       else say('C’est envoyé ! Ouvre le lien reçu à ' + mail + ' sur cet appareil.');
     });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Phipi Prépa · Connexion</title>
 <link rel="icon" type="image/png" href="icon.png?v=4">
-<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a15"><meta name="apple-mobile-web-app-title" content="Phipi Prépa">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1a15"><meta name="apple-mobile-web-app-title" content="Phipi Prépa"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
@@ -57,6 +57,8 @@
   .busy .dot:nth-child(2) { animation-delay: .15s; } .busy .dot:nth-child(3) { animation-delay: .3s; }
   @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
   body.wait .login { display: none; } body.wait .busy { display: block; }
+  #pasteForm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  #pasteForm p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
   footer { margin-top: 22px; text-align: center; font-size: 12.5px; color: var(--muted); }
   @media (prefers-reduced-motion: reduce) { .busy .dot { animation: none; opacity: .8; } }
 </style>
@@ -79,6 +81,12 @@
       <label for="mail">Recevoir un lien de connexion par e-mail</label>
       <input type="email" id="mail" autocomplete="email" placeholder="ton.adresse@exemple.fr" required>
       <button class="btn primary" id="send" type="submit">Envoyer le lien</button>
+    </form>
+    <form id="pasteForm" novalidate hidden>
+      <label for="paste">Coller le lien reçu par e-mail</label>
+      <p id="pasteHelp">Dans le mail, appuie longuement sur le lien, choisis « Copier le lien », puis colle-le ici.</p>
+      <input type="url" id="paste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…supabase.co/auth/v1/verify?token=…">
+      <button class="btn" id="pasteGo" type="submit">Me connecter avec ce lien</button>
     </form>
   </div>
   <p id="msg" role="alert"></p>
@@ -159,6 +167,30 @@
     sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here, queryParams: { prompt: 'select_account' } } })
       .then(function (r) { if (r.error) { $('#google').disabled = false; say('Google : ' + r.error.message, true); } });
   };
+  // Appli installée (écran d'accueil de l'iPhone, appli d'ordinateur) : elle a son propre stockage, et le lien du mail
+  // s'ouvrirait dans le navigateur. On colle donc le lien ici : son jeton suffit pour ouvrir la session dans l'appli.
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (standalone) $('#pasteForm').hidden = false;
+  $('#pasteForm').onsubmit = function (e) {
+    e.preventDefault();
+    var raw = $('#paste').value.trim(), u;
+    try { u = new URL(raw); } catch (_) { return say('Colle le lien complet reçu par e-mail (il commence par https://).', true); }
+    var q = new URLSearchParams(u.search.slice(1) + '&' + u.hash.slice(1));
+    var b = $('#pasteGo'); b.disabled = true; say('Connexion…');
+    var done = function (r) {
+      b.disabled = false;
+      if (r && r.error) say(/expired|invalid|not found/i.test(r.error.message) ? 'Ce lien a expiré ou a déjà servi (peut-être ouvert dans Safari). Demande-en un nouveau et colle-le sans l’ouvrir.' : 'Connexion impossible : ' + r.error.message, true);
+    };
+    if (q.get('access_token') && q.get('refresh_token'))   // lien déjà ouvert : la session est dans l'adresse
+      return sb.auth.setSession({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token') }).then(done);
+    var tok = q.get('token') || q.get('token_hash');
+    if (!tok) { b.disabled = false; return say('Ce n’est pas un lien de connexion phipi. Copie le lien du dernier mail reçu.', true); }
+    var type = q.get('type') || 'magiclink';
+    sb.auth.verifyOtp({ token_hash: tok, type: type }).then(function (r) {
+      if (r && r.error && type !== 'email' && !/expired|invalid/i.test(r.error.message)) return sb.auth.verifyOtp({ token_hash: tok, type: 'email' });
+      return r;
+    }).then(done);
+  };
   $('#mailForm').onsubmit = function (e) {
     e.preventDefault();
     var mail = $('#mail').value.trim();
@@ -167,7 +199,8 @@
     sb.auth.signInWithOtp({ email: mail, options: { emailRedirectTo: here } }).then(function (r) {
       b.disabled = false;
       if (r.error) return say(/rate|limit|seconds/i.test(r.error.message) ? 'Trop de demandes : attends une minute avant de redemander un lien.' : 'Envoi impossible : ' + r.error.message, true);
-      say('C’est envoyé ! Ouvre le lien reçu à ' + mail + ' sur cet appareil.');
+      if (standalone) { $('#pasteForm').hidden = false; say('C’est envoyé à ' + mail + ' ! N’ouvre pas le lien : copie-le et colle-le ci-dessous.'); $('#paste').focus(); }
+      else say('C’est envoyé ! Ouvre le lien reçu à ' + mail + ' sur cet appareil.');
     });
   };
 })();

@@ -5,7 +5,9 @@
 importScripts('config.js');
 const C = self.PHIPI;
 const PUBLIC = new Set(['', 'index.html', '404.html', 'sw.js', 'site.js', 'config.js', 'supabase.js', 'icon.png',
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);   // l'appli installable (ordinateur, téléphone)
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',   // l'appli installable (ordinateur, téléphone)
+  'arcanes.html', 'arcanes.webmanifest', 'arcanes-192.png', 'arcanes-512.png', 'arcanes-maskable-512.png', 'arcanes-touch.png', 'arcanes-favicon.png',   // les Arcanes (PDF)
+  'pdfjs/pdf.min.js', 'pdfjs/pdf.worker.min.js', 'pdfjs/LICENSE']);
 const TYPES = {
   html: 'text/html; charset=utf-8', json: 'application/json', js: 'text/javascript', css: 'text/css',
   webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml',

@@ -127,6 +127,14 @@
       });
     });
   }
+  // page à ouvrir après la connexion : l'appli (par défaut) ou les Arcanes (les PDF), gardée aussi pour le retour du lien e-mail
+  var NEXT_OK = { 'app.html': 1, 'arcanes.html': 1 };
+  (function () { var n = new URLSearchParams(location.search).get('next'); if (n && NEXT_OK[n]) try { localStorage.setItem('phipi-next', n); } catch (_) {} })();
+  function nextPage() {
+    var n = new URLSearchParams(location.search).get('next');
+    if (!n || !NEXT_OK[n]) try { n = localStorage.getItem('phipi-next'); } catch (_) { n = null; }
+    return n && NEXT_OK[n] ? n : 'app.html';
+  }
   var entering = false;
   function enter(s) {
     if (entering) return; entering = true;
@@ -140,7 +148,7 @@
           say('L’adresse ' + who + ' n’a pas accès à phipi. Connecte-toi avec un compte membre.', true);
         });
       }
-      return giveToken(s).then(function () { location.replace(here + 'app.html'); });
+      return giveToken(s).then(function () { var n = nextPage(); try { localStorage.removeItem('phipi-next'); } catch (_) {} location.replace(here + n); });
     }).catch(function (e) {
       entering = false; wait(false);
       say('Connexion impossible : ' + ((e && e.message) || 'erreur inconnue') + '. Réessaie dans un instant.', true);

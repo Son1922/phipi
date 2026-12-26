@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phipi Prépa Arcanes</title>
+<link rel="icon" type="image/png" href="arcanes-favicon.png">
+<link rel="apple-touch-icon" href="arcanes-touch.png">
+<link rel="manifest" href="arcanes.webmanifest">
+<meta name="theme-color" content="#1a0a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Arcanes">
+<style>
+  :root {
+    --bg: #1a0a33; --bg2: #24104a; --card: #2c1458; --card2: #351a69; --line: #4a2a85;
+    --ink: #f4ecdc; --ink2: #cdbfe6; --muted: #9d8cc2; --gold: #c8a35a; --gold2: #e2c48a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1100px 600px at 50% -10%, #3a1a72 0%, var(--bg) 62%) fixed, var(--bg);
+    color: var(--ink); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 48px; }
+  header { display: flex; align-items: center; gap: 12px; margin: 6px 0 18px; }
+  header img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+  header h1 { font: 600 24px/1.1 var(--serif); margin: 0; letter-spacing: .2px; }
+  header h1 i { color: var(--gold2); font-style: italic; font-weight: 500; }
+  header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .search { position: relative; margin-bottom: 14px; }
+  .search input {
+    width: 100%; padding: 11px 14px 11px 38px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.05); color: var(--ink); font: 15px var(--sans); outline: none;
+  }
+  .search input:focus { border-color: var(--gold); }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; stroke: var(--muted); }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 14px; font-size: 14px; color: var(--muted); }
+  .crumbs button { background: none; border: 0; padding: 4px 6px; border-radius: 8px; color: var(--ink2); cursor: pointer; }
+  .crumbs button:hover { background: rgba(255,255,255,.07); }
+  .crumbs .here { color: var(--gold2); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .folder {
+    display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+    padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card2), var(--card));
+    transition: border-color .15s, transform .15s;
+  }
+  .folder:hover { border-color: var(--gold); }
+  .folder:active { transform: scale(.98); }
+  .folder svg { width: 34px; height: 34px; flex: none; }
+  .folder b { display: block; font: 600 15px/1.25 var(--serif); }
+  .folder small { color: var(--muted); font-size: 12.5px; }
+  .list { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.03); }
+  .file {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+    padding: 12px 14px; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .file:first-child { border-top: 0; }
+  .file:hover { background: rgba(255,255,255,.05); }
+  .file svg { width: 26px; height: 30px; flex: none; }
+  .file span { flex: 1; min-width: 0; }
+  .file b { display: block; font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
+  .file small { color: var(--muted); font-size: 12px; }
+  .empty, .msg { color: var(--muted); text-align: center; padding: 30px 10px; }
+  .msg.err { color: #f2a7a0; }
+  .msg button { margin-top: 12px; }
+  .btn { background: var(--gold); color: #1a0a33; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+  .btn.ghost { background: rgba(255,255,255,.08); color: var(--ink); }
+  footer { margin-top: 26px; text-align: center; color: var(--muted); font-size: 12px; font-family: var(--serif); letter-spacing: .3px; }
+  /* visionneuse */
+  #viewer { position: fixed; inset: 0; z-index: 10; background: #120624; display: none; flex-direction: column; }
+  #viewer.on { display: flex; }
+  .vbar {
+    flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    padding-top: calc(8px + env(safe-area-inset-top)); background: #1f0d40; border-bottom: 1px solid var(--line);
+  }
+  .vbar .t { flex: 1; min-width: 0; font: 600 14px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .vbar .btn { padding: 7px 11px; font-size: 14px; }
+  #pages { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 8px calc(24px + env(safe-area-inset-bottom)); }
+  .pg { display: block; margin: 0 auto 12px; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.45); border-radius: 2px; max-width: 900px; width: 100%; }
+  .pg canvas { display: block; width: 100%; height: auto; }
+  .vmsg { color: var(--ink2); text-align: center; padding: 40px 12px; }
+  .pgnum { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: rgba(26,10,51,.85); border: 1px solid var(--line); color: var(--ink2); font-size: 12.5px; padding: 4px 10px; border-radius: 999px; z-index: 11; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="arcanes-192.png" alt="">
+    <div>
+      <h1>Phipi Prépa <i>Arcanes</i></h1>
+      <p>Tes PDF, rangés par dossier.</p>
+    </div>
+  </header>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher un PDF" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <nav class="crumbs" id="crumbs"></nav>
+  <main id="main"><p class="msg">Ouverture des Arcanes…</p></main>
+  <footer>Phipi Prépa · Rédigé par Son Tran · Reproduction interdite</footer>
+</div>
+
+<div id="viewer" role="dialog" aria-modal="true">
+  <div class="vbar">
+    <button class="btn ghost" id="vBack" type="button">‹ Retour</button>
+    <div class="t" id="vTitle"></div>
+    <button class="btn" id="vSave" type="button">Enregistrer</button>
+  </div>
+  <div id="pages"></div>
+</div>
+<div class="pgnum" id="pgnum" hidden></div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="pdfjs/pdf.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = self.PHIPI || {};
+  var $ = function (s) { return document.querySelector(s); };
+  var main = $('#main');
+  var FOLDER = '<svg viewBox="0 0 34 34"><path d="M3 9.5a3 3 0 0 1 3-3h7l3 3h12a3 3 0 0 1 3 3V25a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#c8a35a"/><path d="M3 13h28v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#e2c48a"/></svg>';
+  var PDF = '<svg viewBox="0 0 26 30"><path d="M3 1h14l6 6v20a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#f4ecdc"/><path d="M17 1v6h6" fill="#cdbfe6"/><rect x="4" y="17" width="18" height="8" rx="1.5" fill="#7a2fd0"/><text x="13" y="23.2" font-size="6" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></svg>';
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function size(n) { return n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' ko'; }
+  function msg(t, bad, retry) {
+    main.innerHTML = '<div class="msg' + (bad ? ' err' : '') + '">' + esc(t) + (retry ? '<br><button class="btn" id="retry" type="button">Réessayer</button>' : '') + '</div>';
+    if (retry) $('#retry').onclick = function () { location.reload(); };
+  }
+  function toLogin() { location.replace('index.html?next=arcanes.html'); }
+
+  if (!('serviceWorker' in navigator) || !window.supabase || !C.url) { msg('Ce navigateur est trop ancien pour les Arcanes. Essaie Safari ou Chrome à jour.', true); return; }
+
+  /* ---------- connexion : même compte et même session que l'appli Phipi Prépa ---------- */
+  var sb = supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'phipi-auth' } });
+  var swP = navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; });
+  function controlled() {   // la page doit passer par le service worker, qui sert les fichiers privés
+    if (navigator.serviceWorker.controller) return Promise.resolve();
+    return new Promise(function (res) {
+      navigator.serviceWorker.addEventListener('controllerchange', function () { res(); }, { once: true });
+      setTimeout(function () {
+        if (navigator.serviceWorker.controller) return res();
+        if (!sessionStorage.getItem('arc-reload')) { sessionStorage.setItem('arc-reload', '1'); location.reload(); }
+        else res();
+      }, 5000);
+    });
+  }
+  function giveTok(s) {
+    return swP.then(function (reg) {
+      return new Promise(function (res) {
+        var w = navigator.serviceWorker.controller || reg.active; if (!w) return res();
+        var ch = new MessageChannel(); ch.port1.onmessage = function () { res(); };
+        w.postMessage({ type: 'token', token: s.access_token, exp: s.expires_at || 0 }, [ch.port2]);
+        setTimeout(res, 4000);
+      });
+    });
+  }
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'need-token') sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (s) giveTok(s); else toLogin(); });
+  });
+  sb.auth.onAuthStateChange(function (ev, s) {
+    if (s && ev === 'TOKEN_REFRESHED') giveTok(s);
+    if (ev === 'SIGNED_OUT') toLogin();
+  });
+
+  /* ---------- dossiers ---------- */
+  var root = null, flat = [], path = [];
+  function count(d) { return d.fichiers.length + d.dossiers.reduce(function (a, x) { return a + count(x); }, 0); }
+  function walk(d, trail) {
+    d.fichiers.forEach(function (f) { flat.push({ f: f, trail: trail }); });
+    d.dossiers.forEach(function (x, i) { walk(x, trail.concat([x.nom])); });
+  }
+  function nodeAt(p) { var d = root; for (var i = 0; i < p.length; i++) { d = d.dossiers[p[i]]; if (!d) return null; } return d; }
+  function crumbs() {
+    var c = $('#crumbs'), h = '', d = root;
+    h += '<button type="button" data-p=""' + (path.length ? '' : ' class="here"') + '>Arcanes</button>';
+    for (var i = 0; i < path.length; i++) {
+      d = d.dossiers[path[i]];
+      h += '<span>›</span><button type="button" data-p="' + path.slice(0, i + 1).join('/') + '"' + (i === path.length - 1 ? ' class="here"' : '') + '>' + esc(d.nom) + '</button>';
+    }
+    c.innerHTML = h;
+    c.querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(b.dataset.p); }; });
+  }
+  function fileRow(f, sub) {
+    return '<button class="file" type="button" data-f="' + esc(f.f) + '" data-n="' + esc(f.nom) + '">' + PDF +
+      '<span><b>' + esc(f.nom) + '</b><small>' + (sub ? esc(sub) + ' · ' : '') + size(f.t) + '</small></span></button>';
+  }
+  function bindFiles() {
+    main.querySelectorAll('.file').forEach(function (b) { b.onclick = function () { openPdf(b.dataset.f, b.dataset.n); }; });
+  }
+  function render() {
+    var q = $('#q').value.trim().toLowerCase();
+    if (q) {
+      $('#crumbs').innerHTML = '<span class="here">Recherche</span>';
+      var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+      var nq = norm(q), hits = flat.filter(function (x) { return norm(x.f.nom + ' ' + x.trail.join(' ')).indexOf(nq) >= 0; });
+      main.innerHTML = hits.length ? '<div class="list">' + hits.map(function (x) { return fileRow(x.f, x.trail.join(' › ')); }).join('') + '</div>' : '<p class="empty">Aucun PDF ne correspond.</p>';
+      return bindFiles();
+    }
+    var d = nodeAt(path); if (!d) { path = []; d = root; }
+    crumbs();
+    var h = '';
+    if (d.dossiers.length) {
+      h += '<div class="grid">' + d.dossiers.map(function (x, i) {
+        var n = count(x);
+        return '<button class="folder" type="button" data-i="' + i + '">' + FOLDER + '<span><b>' + esc(x.nom) + '</b><small>' + n + ' PDF</small></span></button>';
+      }).join('') + '</div>';
+    }
+    if (d.fichiers.length) h += '<div class="list">' + d.fichiers.map(function (f) { return fileRow(f); }).join('') + '</div>';
+    if (!h) h = '<p class="empty">Ce dossier est vide.</p>';
+    main.innerHTML = h;
+    main.querySelectorAll('.folder').forEach(function (b) { b.onclick = function () { go(path.concat([+b.dataset.i]).join('/')); }; });
+    bindFiles();
+  }
+  function go(p) { location.hash = '#/' + p; }
+  function fromHash() {
+    var h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    var v = h.split('|')[1];
+    path = h.split('|')[0].split('/').filter(function (x) { return x !== ''; }).map(Number);
+    if (!v) closeViewer(true);
+    if (root) render();
+  }
+  window.addEventListener('hashchange', fromHash);
+  $('#q').addEventListener('input', function () { if (root) render(); });
+
+  /* ---------- visionneuse PDF (PDF.js : marche partout, même dans l'appli de l'écran d'accueil) ---------- */
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js';
+  var cur = null, io = null, gen = 0;
+  function closeViewer(fromHashChange) {
+    if (!$('#viewer').classList.contains('on')) return;
+    gen++; if (io) io.disconnect(); io = null;
+    if (cur && cur.doc) cur.doc.destroy();
+    cur = null; $('#pages').innerHTML = ''; $('#viewer').classList.remove('on'); $('#pgnum').hidden = true;
+    document.body.style.overflow = '';
+    if (!fromHashChange) history.back();
+  }
+  function openPdf(f, name) {
+    var my = ++gen;
+    location.hash = '#/' + path.join('/') + '|v';
+    $('#vTitle').textContent = name; $('#viewer').classList.add('on'); document.body.style.overflow = 'hidden';
+    var pages = $('#pages'); pages.innerHTML = '<p class="vmsg">Chargement…</p>';
+    cur = { name: name, blob: null, doc: null };
+    fetch(f).then(function (r) {
+      if (r.status === 401) { toLogin(); throw new Error('connexion'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (b) {
+      if (my !== gen) return;
+      cur.blob = b;
+      return b.arrayBuffer().then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; }).then(function (doc) {
+        if (my !== gen) { doc.destroy(); return; }
+        cur.doc = doc; pages.innerHTML = '';
+        return doc.getPage(1).then(function (p1) {
+          var vp = p1.getViewport({ scale: 1 }), ratio = vp.height / vp.width;
+          for (var i = 1; i <= doc.numPages; i++) {
+            var d = document.createElement('div'); d.className = 'pg'; d.dataset.n = i;
+            d.style.aspectRatio = (1 / ratio).toFixed(4);
+            pages.appendChild(d);
+          }
+          io = new IntersectionObserver(function (es) {
+            es.forEach(function (e) { if (e.isIntersecting) draw(doc, e.target, my); });
+            var vis = es.filter(function (e) { return e.isIntersecting; });
+            if (vis.length) { $('#pgnum').hidden = false; $('#pgnum').textContent = vis[0].target.dataset.n + ' / ' + doc.numPages; }
+          }, { root: pages, rootMargin: '600px 0px' });
+          pages.querySelectorAll('.pg').forEach(function (d) { io.observe(d); });
+          pages.scrollTop = 0;
+        });
+      });
+    }).catch(function (e) {
+      if (my !== gen || (e && e.message === 'connexion')) return;
+      pages.innerHTML = '<p class="vmsg">Impossible d’ouvrir ce PDF (' + esc((e && e.message) || 'erreur') + ').</p>';
+    });
+  }
+  function draw(doc, box, my) {
+    if (box.dataset.done) return; box.dataset.done = '1';
+    doc.getPage(+box.dataset.n).then(function (p) {
+      if (my !== gen) return;
+      var w = box.clientWidth || 800, dpr = Math.min(window.devicePixelRatio || 1, 3);
+      var base = p.getViewport({ scale: 1 }), sc = Math.min((w * dpr) / base.width, 4);
+      var vp = p.getViewport({ scale: sc }), cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      box.style.aspectRatio = (base.width / base.height).toFixed(4);
+      box.appendChild(cv);
+      return p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }).catch(function () { box.dataset.done = ''; });
+  }
+  $('#vBack').onclick = function () { closeViewer(false); };
+  $('#vSave').onclick = function () {
+    if (!cur || !cur.blob) return;
+    var nm = cur.name.replace(/[\/\\:]/g, '-') + '.pdf', file = null;
+    try { file = new File([cur.blob], nm, { type: 'application/pdf' }); } catch (_) { /* vieux navigateur */ }
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: cur.name }).catch(function () { /* annulé */ });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(cur.blob); a.download = nm;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  };
+
+  /* ---------- démarrage ---------- */
+  sb.auth.getSession().then(function (r) {
+    var s = r && r.data && r.data.session;
+    if (!s) return toLogin();
+    return controlled().then(function () { return giveTok(s); }).then(function () {
+      return fetch('arcanes/index.json', { cache: 'no-cache' });
+    }).then(function (res) {
+      if (res.status === 401) return toLogin();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json().then(function (j) {
+        sessionStorage.removeItem('arc-reload');
+        root = j.racine; flat = []; walk(root, []);
+        if (/\|v$/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\|v$/, ''));
+        fromHash(); render();
+      });
+    });
+  }).catch(function (e) { msg('Impossible de charger les Arcanes (' + ((e && e.message) || 'erreur réseau') + ').', true, true); });
+})();
+</script>
+</body>
+</html>
